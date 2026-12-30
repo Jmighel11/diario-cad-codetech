@@ -28,7 +28,6 @@ import { initializeApp } from 'firebase/app';
 import {
   getAuth,
   signInAnonymously,
-  signInWithCustomToken,
   onAuthStateChanged
 } from 'firebase/auth';
 import {
@@ -167,20 +166,41 @@ const compressImageFile = (file) => {
         canvas.height = height;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', 0.72));
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+        resolve(dataUrl);
       };
-      img.onerror = reject;
+      img.onerror = (err) => reject(err);
       img.src = e.target.result;
     };
-    reader.onerror = reject;
+    reader.onerror = (err) => reject(err);
     reader.readAsDataURL(file);
   });
 };
 
-// --- Chamada à Gemini API com exponential backoff ---
+// --- Chamada à Groq API (gratuita e ultrarrápida) com exponential backoff ---
+const getGroqApiKey = () => {
+  try {
+    const viteEnv = new Function(
+      'return typeof import.meta !== "undefined" ? import.meta.env : undefined;'
+    )();
+    if (viteEnv?.VITE_GROQ_API_KEY) return viteEnv.VITE_GROQ_API_KEY;
+  } catch {
+    // Ignora em ambientes que não suportam import.meta
+  }
+  if (typeof process !== 'undefined' && process.env?.VITE_GROQ_API_KEY) {
+    return process.env.VITE_GROQ_API_KEY;
+  }
+  return '';
+};
+
 const enhanceTextWithGemini = async (draftText, mode, contextInfo) => {
-  const apiKey = '';
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+  const apiKey = getGroqApiKey();
+  if (!apiKey) {
+    throw new Error(
+      'Chave da Groq não configurada. Adicione VITE_GROQ_API_KEY na Vercel e faça Redeploy.'
+    );
+  }
+  const apiUrl = 'https://api.groq.com/openai/v1/chat/completions';
 
   let modeInstruction = '';
   if (mode === 'technical') {
@@ -209,8 +229,12 @@ ${draftText}
 """`;
 
   const payload = {
-    contents: [{ parts: [{ text: userQuery }] }],
-    systemInstruction: { parts: [{ text: systemPrompt }] }
+    model: 'llama-3.3-70b-versatile',
+    messages: [
+      { role: 'system', content: systemPrompt },
+      { role: 'user', content: userQuery }
+    ],
+    temperature: 0.4
   };
 
   let lastError = null;
@@ -219,14 +243,17 @@ ${draftText}
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
         body: JSON.stringify(payload)
       });
       if (!response.ok) {
         throw new Error(`Erro HTTP ${response.status}`);
       }
       const result = await response.json();
-      const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+      const text = result.choices?.[0]?.message?.content;
       if (text) return text.trim();
       throw new Error('Resposta vazia da IA.');
     } catch (err) {
@@ -236,7 +263,7 @@ ${draftText}
       }
     }
   }
-  throw lastError || new Error('Não foi possível conectar à IA.');
+  throw lastError || new Error('Não foi possível conectar à Groq.');
 };
 
 // Badges em tons pastéis suaves (Light Mode)
@@ -333,14 +360,7 @@ export default function App() {
     }
     const initAuth = async () => {
       try {
-        if (
-          typeof __initial_auth_token !== 'undefined' &&
-          __initial_auth_token
-        ) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
+        await signInAnonymously(auth);
       } catch (e) {
         if (e?.code === 'auth/configuration-not-found') {
           console.warn(
@@ -669,7 +689,10 @@ export default function App() {
       setAiSuggestion(improved);
     } catch (err) {
       console.error(err);
-      setAiError('Não foi possível gerar a sugestão agora. Tente novamente.');
+      setAiError(
+        err?.message ||
+          'Não foi possível gerar a sugestão agora. Tente novamente.'
+      );
     } finally {
       setAiLoading(false);
     }
