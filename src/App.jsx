@@ -230,18 +230,15 @@ Rascunho do cadista:
 ${draftText}
 """`;
 
-  const payload = {
-    model: 'llama-3.1-8b-instant',
-    messages: [
-      { role: 'system', content: systemPrompt },
-      { role: 'user', content: userQuery }
-    ],
-    temperature: 0.4
-  };
+  const candidateModels = [
+    'llama-3.1-8b-instant',
+    'llama-3.3-70b-versatile',
+    'openai/gpt-oss-20b',
+    'gemma2-9b-it'
+  ];
 
   let lastError = null;
-  const delays = [1000, 2000, 4000];
-  for (let i = 0; i <= delays.length; i++) {
+  for (const model of candidateModels) {
     try {
       const response = await fetch(apiUrl, {
         method: 'POST',
@@ -249,10 +246,24 @@ ${draftText}
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`
         },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userQuery }
+          ],
+          temperature: 0.4
+        })
       });
       if (!response.ok) {
-        throw new Error(`Erro HTTP ${response.status}`);
+        const errBody = await response.json().catch(() => null);
+        const errMsg =
+          errBody?.error?.message || `Erro HTTP ${response.status}`;
+        if (response.status === 404) {
+          lastError = new Error(`Modelo ${model}: ${errMsg}`);
+          continue;
+        }
+        throw new Error(errMsg);
       }
       const result = await response.json();
       const text = result.choices?.[0]?.message?.content;
@@ -260,9 +271,6 @@ ${draftText}
       throw new Error('Resposta vazia da IA.');
     } catch (err) {
       lastError = err;
-      if (i < delays.length) {
-        await new Promise((res) => setTimeout(res, delays[i]));
-      }
     }
   }
   throw lastError || new Error('Não foi possível conectar à Groq.');
