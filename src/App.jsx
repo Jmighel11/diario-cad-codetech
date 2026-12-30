@@ -40,14 +40,18 @@ import {
   onSnapshot
 } from 'firebase/firestore';
 
-// --- Configuração do Firebase (Ambiente) ---
-const firebaseConfig =
-  typeof __firebase_config !== 'undefined'
-    ? JSON.parse(__firebase_config)
-    : null;
-const app = firebaseConfig ? initializeApp(firebaseConfig) : null;
-const auth = app ? getAuth(app) : null;
-const db = app ? getFirestore(app) : null;
+// --- Configuração do Firebase ---
+const firebaseConfig = {
+  apiKey: "AIzaSyDUAN6teLLCOMS5kZw8ru1FWgREza5pKKc",
+  authDomain: "diario-cad-codetech.firebaseapp.com",
+  projectId: "diario-cad-codetech",
+  storageBucket: "diario-cad-codetech.firebasestorage.app",
+  messagingSenderId: "16208953007",
+  appId: "1:16208953007:web:db604d77f8a1ad67265e5a"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'codetech-ftc-cad';
 
 // --- Utilitário para gerar SVGs técnicos minimalistas em modo claro ---
@@ -338,7 +342,17 @@ export default function App() {
           await signInAnonymously(auth);
         }
       } catch (e) {
-        console.error('Erro na autenticação:', e);
+        if (e?.code === 'auth/configuration-not-found') {
+          console.warn(
+            'Firebase Authentication ainda não foi ativado no console. Rodando em modo local.'
+          );
+          showToast(
+            'Ative o Login Anônimo no Firebase Console para salvar na nuvem.',
+            'info'
+          );
+        } else {
+          console.error('Erro na autenticação:', e);
+        }
         setIsSyncing(false);
       }
     };
