@@ -180,6 +180,9 @@ const compressImageFile = (file) => {
 // --- Chamada à Groq API (gratuita e ultrarrápida) com exponential backoff ---
 const getGroqApiKey = () => {
   try {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_API_KEY) {
+      return import.meta.env.VITE_GROQ_API_KEY;
+    }
     if (typeof window !== 'undefined' && window.__VITE_GROQ_API_KEY) {
       return window.__VITE_GROQ_API_KEY;
     }
