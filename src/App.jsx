@@ -180,15 +180,14 @@ const compressImageFile = (file) => {
 // --- Chamada à Groq API (gratuita e ultrarrápida) com exponential backoff ---
 const getGroqApiKey = () => {
   try {
-    const viteEnv = new Function(
-      'return typeof import.meta !== "undefined" ? import.meta.env : undefined;'
-    )();
-    if (viteEnv?.VITE_GROQ_API_KEY) return viteEnv.VITE_GROQ_API_KEY;
-  } catch {
-    // Ignora em ambientes que não suportam import.meta
-  }
-  if (typeof process !== 'undefined' && process.env?.VITE_GROQ_API_KEY) {
-    return process.env.VITE_GROQ_API_KEY;
+    if (typeof window !== 'undefined' && window.__VITE_GROQ_API_KEY) {
+      return window.__VITE_GROQ_API_KEY;
+    }
+    if (typeof process !== 'undefined' && process.env?.VITE_GROQ_API_KEY) {
+      return process.env.VITE_GROQ_API_KEY;
+    }
+  } catch (err) {
+    console.warn('Erro ao ler VITE_GROQ_API_KEY:', err);
   }
   return '';
 };
