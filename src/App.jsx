@@ -325,13 +325,20 @@ const FormattedDescription = ({ text }) => {
         const line = rawLine.trim();
         if (!line) return <div key={i} className="h-1" />;
 
-        if (line.startsWith('**') && line.endsWith('**') && line.length > 4) {
+        // Detecta subtítulos como "**Decisão de Projeto**" ou "• **Decisão de Projeto**"
+        const cleanHeaderCheck = line.replace(/^[-•*]\s+/, '').replace(/:$/, '');
+        if (
+          cleanHeaderCheck.startsWith('**') &&
+          cleanHeaderCheck.endsWith('**') &&
+          cleanHeaderCheck.length > 4 &&
+          !cleanHeaderCheck.slice(2, -2).includes('**')
+        ) {
           return (
             <h4
               key={i}
-              className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] pt-2"
+              className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] pt-2.5 pb-0.5 break-after-avoid"
             >
-              {line.slice(2, -2)}
+              {cleanHeaderCheck.slice(2, -2)}
             </h4>
           );
         }
@@ -871,6 +878,9 @@ export default function App() {
           .page-break-inside-avoid {
             break-inside: avoid;
             page-break-inside: avoid;
+          }
+          .pdf-sheet {
+            padding: 10mm 12mm !important;
           }
           @page {
             margin: 0;
@@ -1775,10 +1785,10 @@ export default function App() {
           </div>
 
           {/* Folha do Dossiê */}
-          <div className="paper-grid-bg max-w-4xl mx-auto text-[#1E1E1E] zine-card rounded-xl p-8 sm:p-12 print:border-0 print:shadow-none print:rounded-none print:p-6 relative">
-            <header className="relative bg-[#FFFFFF] border-2 border-[#1E1E1E] rounded-lg p-6 mb-8 shadow-[4px_4px_0px_#1E1E1E]">
-              <div className="washi-tape absolute -top-3 left-8 w-24 h-5 -rotate-2 pointer-events-none" />
-              <div className="washi-tape absolute -top-3 right-10 w-20 h-5 rotate-2 pointer-events-none" />
+          <div className="pdf-sheet paper-grid-bg max-w-4xl mx-auto text-[#1E1E1E] zine-card rounded-xl p-8 sm:p-12 print:border-0 print:shadow-none print:rounded-none relative">
+            <header className="relative bg-[#FFFFFF] border-2 border-[#1E1E1E] rounded-lg p-6 mb-6 shadow-[4px_4px_0px_#1E1E1E] page-break-inside-avoid">
+              <div className="washi-tape absolute -top-2.5 left-8 w-24 h-5 -rotate-2 pointer-events-none" />
+              <div className="washi-tape absolute -top-2.5 right-10 w-20 h-5 rotate-2 pointer-events-none" />
 
               <div className="flex items-start justify-between flex-wrap gap-4">
                 <div className="flex items-start gap-3">
@@ -1836,9 +1846,9 @@ export default function App() {
               {chronologicalEntries.map((entry, idx) => (
                 <section
                   key={entry.id}
-                  className="page-break-inside-avoid bg-[#FFFFFF] border-2 border-[#1E1E1E] rounded-lg p-5 shadow-[3px_3px_0px_#1E1E1E]"
+                  className="bg-[#FFFFFF] border-2 border-[#1E1E1E] rounded-lg p-5 shadow-[3px_3px_0px_#1E1E1E]"
                 >
-                  <div className="flex items-center justify-between flex-wrap gap-2 border-b-2 border-dashed border-[#1E1E1E]/25 pb-3 mb-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2 border-b-2 border-dashed border-[#1E1E1E]/25 pb-3 mb-3 page-break-inside-avoid">
                     <h2 className="text-base font-bold text-[#1E1E1E] flex items-center gap-2">
                       <span className="font-mono-tech text-xs bg-[#FDE047] border border-[#1E1E1E] px-2 py-0.5 rounded font-bold">
                         #{String(idx + 1).padStart(2, '0')}
@@ -1859,7 +1869,7 @@ export default function App() {
                   <FormattedDescription text={entry.description} />
 
                   {entry.photos && entry.photos.length > 0 && (
-                    <div className="grid grid-cols-2 gap-5 mt-5">
+                    <div className="grid grid-cols-2 gap-5 mt-6 pt-2">
                       {entry.photos.map((photo, pIdx) => (
                         <figure
                           key={photo.id}
@@ -1869,9 +1879,9 @@ export default function App() {
                               idx + pIdx
                             )}deg)`
                           }}
-                          className="relative border-2 border-[#1E1E1E] p-2.5 bg-[#FFFFFF] shadow-[3px_3px_0px_#1E1E1E]"
+                          className="page-break-inside-avoid relative border-2 border-[#1E1E1E] p-2.5 bg-[#FFFFFF] shadow-[3px_3px_0px_#1E1E1E] mt-2"
                         >
-                          <div className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 rotate-1 pointer-events-none" />
+                          <div className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 rotate-1 pointer-events-none z-10" />
                           <img
                             src={photo.dataUrl}
                             alt={photo.caption || entry.title}
