@@ -52,6 +52,7 @@ const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'codetech-ftc-cad';
+const TEAM_SPACE_ID = 'AO85i5WvCjSBskuW4b0Dul2DAr92';
 
 // --- Utilitário para gerar SVGs técnicos minimalistas em modo claro ---
 const makeCadPreviewSvg = (title, subtitle, accent = '#2563eb') => {
@@ -451,7 +452,7 @@ export default function App() {
       'artifacts',
       appId,
       'users',
-      user.uid,
+      TEAM_SPACE_ID,
       'projects'
     );
     const entriesRef = collection(
@@ -459,7 +460,7 @@ export default function App() {
       'artifacts',
       appId,
       'users',
-      user.uid,
+      TEAM_SPACE_ID,
       'entries'
     );
 
@@ -563,7 +564,7 @@ export default function App() {
     if (user && db) {
       try {
         await setDoc(
-          doc(db, 'artifacts', appId, 'users', user.uid, 'projects', id),
+          doc(db, 'artifacts', appId, 'users', TEAM_SPACE_ID, 'projects', id),
           payload
         );
       } catch (err) {
@@ -668,7 +669,7 @@ export default function App() {
     if (user && db) {
       try {
         await setDoc(
-          doc(db, 'artifacts', appId, 'users', user.uid, 'entries', id),
+          doc(db, 'artifacts', appId, 'users', TEAM_SPACE_ID, 'entries', id),
           payload
         );
       } catch (err) {
@@ -699,11 +700,11 @@ export default function App() {
       const relatedEntries = entries.filter((e) => e.projectId === id);
       if (user && db) {
         await deleteDoc(
-          doc(db, 'artifacts', appId, 'users', user.uid, 'projects', id)
+          doc(db, 'artifacts', appId, 'users', TEAM_SPACE_ID, 'projects', id)
         );
         for (const en of relatedEntries) {
           await deleteDoc(
-            doc(db, 'artifacts', appId, 'users', user.uid, 'entries', en.id)
+            doc(db, 'artifacts', appId, 'users', TEAM_SPACE_ID, 'entries', en.id)
           );
         }
       } else {
@@ -718,7 +719,7 @@ export default function App() {
     } else {
       if (user && db) {
         await deleteDoc(
-          doc(db, 'artifacts', appId, 'users', user.uid, 'entries', id)
+          doc(db, 'artifacts', appId, 'users', TEAM_SPACE_ID, 'entries', id)
         );
       } else {
         setEntries((prev) => prev.filter((e) => e.id !== id));
