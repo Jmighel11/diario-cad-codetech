@@ -879,6 +879,15 @@ export default function App() {
             break-inside: avoid;
             page-break-inside: avoid;
           }
+          .pdf-polaroid {
+            transform: none !important;
+            margin-top: 0 !important;
+            padding-top: 14px !important;
+          }
+          .pdf-polaroid .washi-tape {
+            top: 4px !important;
+            transform: translateX(-50%) rotate(0deg) !important;
+          }
           .pdf-sheet {
             padding: 10mm 12mm !important;
           }
@@ -1869,7 +1878,7 @@ export default function App() {
                   <FormattedDescription text={entry.description} />
 
                   {entry.photos && entry.photos.length > 0 && (
-                    <div className="grid grid-cols-2 gap-5 mt-6 pt-2">
+                    <div className="grid grid-cols-2 gap-5 mt-6 pt-2 page-break-inside-avoid">
                       {entry.photos.map((photo, pIdx) => (
                         <figure
                           key={photo.id}
@@ -1879,7 +1888,7 @@ export default function App() {
                               idx + pIdx
                             )}deg)`
                           }}
-                          className="page-break-inside-avoid relative border-2 border-[#1E1E1E] p-2.5 bg-[#FFFFFF] shadow-[3px_3px_0px_#1E1E1E] mt-2"
+                          className="pdf-polaroid page-break-inside-avoid relative border-2 border-[#1E1E1E] p-2.5 bg-[#FFFFFF] shadow-[3px_3px_0px_#1E1E1E] mt-2"
                         >
                           <div className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 rotate-1 pointer-events-none z-10" />
                           <img
