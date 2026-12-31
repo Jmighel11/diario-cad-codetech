@@ -177,7 +177,7 @@ const compressImageFile = (file) => {
   });
 };
 
-// --- Chamada à Groq API (gratuita e ultrarrápida) com exponential backoff ---
+// --- Chamada à Groq API (gratuita e ultrarrápida) ---
 const getGroqApiKey = () => {
   try {
     if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_GROQ_API_KEY) {
@@ -313,6 +313,55 @@ const formatDateBR = (isoDate) => {
   const [y, m, d] = isoDate.split('-');
   if (!y || !m || !d) return isoDate;
   return `${d}/${m}/${y}`;
+};
+
+// --- Formatador de texto (transforma **negritos** e - tópicos da IA no PDF) ---
+const FormattedDescription = ({ text }) => {
+  if (!text) return null;
+  return (
+    <div className="space-y-1.5 text-[13.5px] text-[#1E1E1E]/90 leading-relaxed">
+      {text.split('\n').map((rawLine, i) => {
+        const line = rawLine.trim();
+        if (!line) return <div key={i} className="h-1" />;
+
+        if (line.startsWith('**') && line.endsWith('**') && line.length > 4) {
+          return (
+            <h4
+              key={i}
+              className="font-mono-tech text-[11px] font-bold uppercase tracking-wider text-[#1D4ED8] pt-2"
+            >
+              {line.slice(2, -2)}
+            </h4>
+          );
+        }
+
+        const isBullet = line.startsWith('- ') || line.startsWith('• ');
+        const content = isBullet ? line.slice(2) : line;
+        const parts = content.split(/(\*\*.*?\*\*)/g);
+
+        const rendered = parts.map((part, pIdx) =>
+          part.startsWith('**') && part.endsWith('**') ? (
+            <strong key={pIdx} className="font-bold text-[#1E1E1E]">
+              {part.slice(2, -2)}
+            </strong>
+          ) : (
+            <span key={pIdx}>{part}</span>
+          )
+        );
+
+        if (isBullet) {
+          return (
+            <div key={i} className="flex items-start gap-2 pl-1">
+              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#E11D48] shrink-0" />
+              <p>{rendered}</p>
+            </div>
+          );
+        }
+
+        return <p key={i}>{rendered}</p>;
+      })}
+    </div>
+  );
 };
 
 export default function App() {
@@ -818,15 +867,12 @@ export default function App() {
           .no-print {
             display: none !important;
           }
-          .paper-grid-bg {
-            background: #FFFFFF !important;
-          }
           .page-break-inside-avoid {
             break-inside: avoid;
             page-break-inside: avoid;
           }
           @page {
-            margin: 12mm;
+            margin: 0;
             size: A4 portrait;
           }
         }
@@ -1697,7 +1743,7 @@ export default function App() {
         </div>
       )}
 
-      {/* --- VISUALIZAÇÃO E IMPRESSÃO DO DOSSIÊ PDF --- */}
+      {/* --- VISUALIZAÇÃO E IMPRESSÃO DO DOSSIÊ PDF (ESTILO MAKER ZINE) --- */}
       {showReportPreview && activeProject && (
         <div className="fixed inset-0 z-50 bg-[#EFEAE0] overflow-y-auto p-4 sm:p-8 print:static print:bg-white print:p-0">
           {/* Barra de Controle (Oculta ao imprimir) */}
@@ -1728,52 +1774,75 @@ export default function App() {
           </div>
 
           {/* Folha do Dossiê */}
-          <div className="max-w-4xl mx-auto bg-[#FFFFFF] text-[#1E1E1E] zine-card rounded-xl p-8 sm:p-12 print:border-0 print:shadow-none print:rounded-none print:p-0">
-            <div className="border-b-2 border-[#1E1E1E] pb-6 mb-8">
+          <div className="paper-grid-bg max-w-4xl mx-auto text-[#1E1E1E] zine-card rounded-xl p-8 sm:p-12 print:border-0 print:shadow-none print:rounded-none print:p-6 relative">
+            <header className="relative bg-[#FFFFFF] border-2 border-[#1E1E1E] rounded-lg p-6 mb-8 shadow-[4px_4px_0px_#1E1E1E]">
+              <div className="washi-tape absolute -top-3 left-8 w-24 h-5 -rotate-2 pointer-events-none" />
+              <div className="washi-tape absolute -top-3 right-10 w-20 h-5 rotate-2 pointer-events-none" />
+
               <div className="flex items-start justify-between flex-wrap gap-4">
-                <div>
-                  <p className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-[#E11D48] font-bold">
-                    CodeTech FTC · Caderno de Engenharia CAD
-                  </p>
-                  <h1 className="text-3xl font-bold text-[#1E1E1E] mt-1.5 tracking-tight">
-                    {activeProject.name}
-                  </h1>
-                  <p className="font-hand text-xl text-[#1D4ED8] font-bold mt-0.5">
-                    Subsistema: {activeProject.subsystem || 'N/A'}
-                  </p>
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-lg bg-[#1E1E1E] text-[#FDE047] border-2 border-[#1E1E1E] shadow-[3px_3px_0px_#E11D48] flex items-center justify-center shrink-0">
+                    <Cpu className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <p className="font-mono-tech text-[11px] uppercase tracking-[0.18em] text-[#E11D48] font-bold">
+                      CodeTech FTC · Engineering Notebook
+                    </p>
+                    <h1 className="text-3xl font-bold text-[#1E1E1E] mt-1 tracking-tight">
+                      <span className="marker-highlight">
+                        {activeProject.name}
+                      </span>
+                    </h1>
+                    <p className="font-hand text-xl text-[#1D4ED8] font-bold mt-0.5">
+                      Subsistema: {activeProject.subsystem || 'Geral'}
+                    </p>
+                  </div>
                 </div>
-                <div className="text-right text-xs font-mono-tech text-[#1E1E1E] space-y-1 bg-[#F6F3EB] border-2 border-[#1E1E1E] rounded px-4 py-2.5">
-                  <p>
-                    <strong>Status:</strong>{' '}
+
+                <div className="flex flex-col items-end gap-2">
+                  <span
+                    className={`stamp-badge text-xs px-3 py-1 rounded ${
+                      STATUS_STYLES[activeProject.status] ||
+                      STATUS_STYLES['Em bancada']
+                    }`}
+                  >
                     {STATUS_STAMP_LABEL[activeProject.status] ||
                       activeProject.status}
-                  </p>
-                  <p>
-                    <strong>Início:</strong>{' '}
-                    {formatDateBR(activeProject.startDate)}
-                  </p>
-                  <p>
-                    <strong>Total Horas:</strong>{' '}
-                    {totalHoursProject.toFixed(1)}h
-                  </p>
+                  </span>
+                  <div className="text-right text-[11px] font-mono-tech text-[#1E1E1E] bg-[#F6F3EB] border-2 border-[#1E1E1E] rounded px-3 py-2 space-y-0.5">
+                    <p>
+                      <strong>Início:</strong>{' '}
+                      {formatDateBR(activeProject.startDate)}
+                    </p>
+                    <p>
+                      <strong>Horas CAD:</strong>{' '}
+                      <span className="text-[#1D4ED8] font-bold">
+                        {totalHoursProject.toFixed(1)}h
+                      </span>
+                    </p>
+                  </div>
                 </div>
               </div>
+
               {activeProject.description && (
-                <p className="mt-5 text-sm text-[#1E1E1E]/90 leading-relaxed bg-[#F6F3EB] border-2 border-dashed border-[#1E1E1E]/40 rounded p-4">
+                <p className="mt-4 text-sm text-[#1E1E1E]/90 leading-relaxed bg-[#F6F3EB] border-2 border-dashed border-[#1E1E1E]/35 rounded p-3.5">
                   {activeProject.description}
                 </p>
               )}
-            </div>
+            </header>
 
             <div className="space-y-6">
               {chronologicalEntries.map((entry, idx) => (
                 <section
                   key={entry.id}
-                  className="page-break-inside-avoid border-2 border-[#1E1E1E] rounded-lg p-5"
+                  className="page-break-inside-avoid bg-[#FFFFFF] border-2 border-[#1E1E1E] rounded-lg p-5 shadow-[3px_3px_0px_#1E1E1E]"
                 >
                   <div className="flex items-center justify-between flex-wrap gap-2 border-b-2 border-dashed border-[#1E1E1E]/25 pb-3 mb-3">
-                    <h2 className="text-base font-bold text-[#1E1E1E]">
-                      {idx + 1}. {entry.title}
+                    <h2 className="text-base font-bold text-[#1E1E1E] flex items-center gap-2">
+                      <span className="font-mono-tech text-xs bg-[#FDE047] border border-[#1E1E1E] px-2 py-0.5 rounded font-bold">
+                        #{String(idx + 1).padStart(2, '0')}
+                      </span>
+                      {entry.title}
                     </h2>
                     <div className="flex items-center gap-2 text-xs font-mono-tech text-[#1E1E1E]">
                       <span>{formatDateBR(entry.date)}</span>
@@ -1785,23 +1854,30 @@ export default function App() {
                       </span>
                     </div>
                   </div>
-                  <p className="text-sm text-[#1E1E1E]/90 whitespace-pre-line leading-relaxed">
-                    {entry.description}
-                  </p>
+
+                  <FormattedDescription text={entry.description} />
+
                   {entry.photos && entry.photos.length > 0 && (
-                    <div className="grid grid-cols-2 gap-4 mt-4">
-                      {entry.photos.map((photo) => (
+                    <div className="grid grid-cols-2 gap-5 mt-5">
+                      {entry.photos.map((photo, pIdx) => (
                         <figure
                           key={photo.id}
-                          className="border-2 border-[#1E1E1E] p-2 bg-[#FFFFFF]"
+                          style={{
+                            transform: `rotate(${getPolaroidTilt(
+                              photo.id,
+                              idx + pIdx
+                            )}deg)`
+                          }}
+                          className="relative border-2 border-[#1E1E1E] p-2.5 bg-[#FFFFFF] shadow-[3px_3px_0px_#1E1E1E]"
                         >
+                          <div className="washi-tape absolute -top-2.5 left-1/2 -translate-x-1/2 w-16 h-4 rotate-1 pointer-events-none" />
                           <img
                             src={photo.dataUrl}
                             alt={photo.caption || entry.title}
-                            className="w-full h-44 object-cover border border-[#1E1E1E]/20"
+                            className="w-full h-44 object-contain bg-[#F6F3EB] border border-[#1E1E1E]/20"
                           />
                           {photo.caption && (
-                            <figcaption className="font-hand text-base text-[#1E1E1E] text-center pt-1.5 font-semibold">
+                            <figcaption className="font-hand text-lg text-[#1E1E1E] text-center pt-1.5 font-semibold leading-snug">
                               {photo.caption}
                             </figcaption>
                           )}
@@ -1813,7 +1889,7 @@ export default function App() {
               ))}
             </div>
 
-            <footer className="mt-10 pt-4 border-t-2 border-[#1E1E1E] flex justify-between text-[11px] font-mono-tech text-[#1E1E1E]/75">
+            <footer className="mt-8 pt-4 border-t-2 border-[#1E1E1E] flex justify-between items-center text-[11px] font-mono-tech text-[#1E1E1E]/80">
               <span>Diário CAD · CodeTech FTC</span>
               <span>Gerado em {new Date().toLocaleDateString('pt-BR')}</span>
             </footer>
